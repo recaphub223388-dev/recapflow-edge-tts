@@ -1,0 +1,1862 @@
+<!doctype html>
+<html lang="my">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RecapFlow MM · AI Movie Recap & Dubbing Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090c12;
+      --panel: #111622;
+      --panel-2: #171e2e;
+      --border: #263147;
+      --accent: #f59e0b;
+      --accent-2: #fbbf24;
+      --text: #f3f6fc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Noto Sans Myanmar', system-ui, sans-serif;
+      background: radial-gradient(circle at 90% 0%, rgba(245, 158, 11, 0.08), transparent 36%),
+                  radial-gradient(circle at 10% 10%, rgba(56, 189, 248, 0.07), transparent 32%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .panel {
+      background: linear-gradient(180deg, rgba(23, 30, 46, 0.92), rgba(15, 20, 32, 0.96));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    .nav-btn {
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .nav-btn:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+    .nav-btn.active {
+      color: #111827;
+      background: linear-gradient(135deg, var(--accent-2), var(--accent));
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.25);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-2), var(--accent));
+      color: #111827;
+      font-weight: 700;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 13px;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-ghost {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 600;
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 12.5px;
+      transition: background 0.15s ease;
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.09); }
+    .field {
+      width: 100%;
+      background: #0b0f18;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      outline: none;
+    }
+    .field:focus { border-color: var(--accent); }
+    .preview-stage {
+      position: relative;
+      width: 100%;
+      background: #05070b;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      user-select: none;
+      touch-action: none;
+    }
+    .overlay-box {
+      position: absolute;
+      cursor: move;
+      touch-action: none;
+    }
+    .overlay-sub {
+      border: 1.5px dashed rgba(251, 191, 36, 0.85);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6px 10px;
+      line-height: 1.5;
+      font-weight: 700;
+    }
+    .overlay-blur {
+      border: 1.5px solid rgba(56, 189, 248, 0.9);
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(8px);
+      border-radius: 6px;
+    }
+    .resize-handle {
+      position: absolute;
+      right: -5px;
+      bottom: -5px;
+      width: 14px;
+      height: 14px;
+      background: var(--accent-2);
+      border: 2px solid #090c12;
+      border-radius: 4px;
+      cursor: nwse-resize;
+    }
+    .toast-box {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 60;
+      max-width: 360px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      background: #132a24;
+      border: 1px solid #2dd4bf;
+      color: #ccfbf1;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      transform: translateY(16px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+    .toast-box.show { transform: translateY(0); opacity: 1; pointer-events: auto; }
+    .toast-box.error { background: #311418; border-color: #f87171; color: #fee2e2; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-thumb { background: #2c3852; border-radius: 99px; }
+  </style>
+</head>
+<body>
+  <!-- Top Header -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/90 bg-[#090c12]/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-4 sm:py-3">
+      <div class="flex items-center gap-3">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-sm font-extrabold text-slate-950 shadow">RF</div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-extrabold tracking-tight text-white">RecapFlow MM</span>
+            <span class="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-300" id="activeModeBadge">Movie Recap</span>
+          </div>
+          <p class="text-[11px] text-slate-400">Burmese AI Recap, Dubbing & Subtitle Studio</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1.5 overflow-x-auto" aria-label="Main navigation">
+        <button type="button" class="nav-btn active" data-tab="dashboard">Dashboard</button>
+        <button type="button" class="nav-btn" data-tab="studio">Studio</button>
+        <button type="button" class="nav-btn" data-tab="tools">Tools</button>
+        <button type="button" class="nav-btn" data-tab="keys">Keys</button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <span id="keyPoolBadge" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-slate-300">0 Keys</span>
+        <button type="button" id="quickSaveBtn" class="btn-ghost">Save Project</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-5">
+    <!-- TAB 1: DASHBOARD -->
+    <section id="tab-dashboard" class="space-y-5">
+      <div class="panel p-5 sm:p-6">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-widest text-amber-400">Personal Studio Workspace</p>
+            <h1 class="mt-1 text-xl font-bold text-white sm:text-2xl">RecapFlow MM မှ ကြိုဆိုပါတယ်</h1>
+            <p class="mt-1 text-xs text-slate-400 sm:text-sm">သဘာဝကျတဲ့ မြန်မာစကားပြော Script၊ Whisper Millisecond Timestamps၊ Multi-Key Gemini TTS နဲ့ MP4/WebM Export ကို တစ်နေရာတည်း သုံးနိုင်ပါတယ်။</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="dashNewProjectBtn" class="btn-primary">+ New Project in Studio</button>
+            <button type="button" id="dashImportJsonBtn" class="btn-ghost">Import Project JSON</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 md:grid-cols-3">
+        <div class="panel p-4">
+          <div class="text-xs font-semibold text-slate-400">Active Render / Task Status</div>
+          <div id="dashTaskStatus" class="mt-2 text-sm font-bold text-emerald-300">Ready · Idle</div>
+          <p id="dashTaskSub" class="mt-1 text-xs text-slate-400">Studio ထဲမှာ ဗီဒီယိုထည့်ပြီး စတင်နိုင်ပါတယ်။</p>
+        </div>
+        <div class="panel p-4">
+          <div class="text-xs font-semibold text-slate-400">Current Project Scenes</div>
+          <div id="dashSceneStat" class="mt-2 text-sm font-bold text-white">0 Scenes</div>
+          <p id="dashVoiceStat" class="mt-1 text-xs text-slate-400">Voiceover: Not generated</p>
+        </div>
+        <div class="panel p-4">
+          <div class="text-xs font-semibold text-slate-400">API Key Pool Status</div>
+          <div id="dashKeyStat" class="mt-2 text-sm font-bold text-amber-300">Keys Tab တွင် Key ထည့်ပါ</div>
+          <p class="mt-1 text-xs text-slate-400">Gemini 503/429 error တက်ရင် Auto Failover လုပ်ပေးပါမယ်။</p>
+        </div>
+      </div>
+
+      <div class="panel p-5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-bold text-white">Project History</h2>
+          <button type="button" id="clearHistoryBtn" class="text-xs font-semibold text-slate-400 hover:text-rose-400">Clear History</button>
+        </div>
+        <div id="projectHistoryList" class="mt-3 space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: STUDIO -->
+    <section id="tab-studio" class="hidden space-y-5">
+      <div class="grid gap-4 lg:grid-cols-12">
+        <!-- Left Column: Live Studio Preview & Overlay Controls -->
+        <div class="min-w-0 space-y-4 lg:col-span-5">
+          <div class="panel p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-bold text-white">Live Studio Preview</h2>
+              <div class="flex items-center gap-2">
+                <select id="aspectRatio" class="field !w-auto !py-1.5 !text-xs">
+                  <option value="original">Original</option>
+                  <option value="16:9">16:9 Landscape</option>
+                  <option value="9:16" selected>9:16 Vertical</option>
+                  <option value="1:1">1:1 Square</option>
+                  <option value="4:3">4:3 Classic</option>
+                </select>
+                <label class="flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200">
+                  <input type="checkbox" id="mirrorToggle" class="accent-amber-400">
+                  Mirror
+                </label>
+              </div>
+            </div>
+
+            <!-- Interactive Preview Stage -->
+            <div id="previewStage" class="preview-stage aspect-[9/16] max-h-[500px] mx-auto flex items-center justify-center">
+              <div id="emptyStageMsg" class="px-6 text-center text-xs text-slate-400">
+                <div class="text-2xl mb-2">🎬</div>
+                Local Video File ထည့်ပါ သို့မဟုတ် YouTube Link ချိတ်ပါ
+              </div>
+              <video id="localPlayer" class="hidden h-full w-full object-cover pointer-events-none" playsinline></video>
+              <div id="youtubeEmbed" class="hidden h-full w-full"></div>
+
+              <!-- Blur Boxes Container -->
+              <div id="blurLayer" class="pointer-events-none absolute inset-0"></div>
+
+              <!-- Draggable & Resizable Subtitle Box -->
+              <div id="subtitleOverlay" class="overlay-box overlay-sub" style="left:8%; top:76%; width:84%; height:14%; color:#ffffff; background:rgba(9,12,18,0.78); font-size:16px;">
+                <span id="subtitlePreviewText">မြန်မာစာတန်းထိုး နမူနာ (Drag ရွှေ့နိုင်သည်)</span>
+                <div id="subResizeHandle" class="resize-handle" title="Resize Subtitle Box"></div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2">
+              <button type="button" id="playPauseBtn" class="btn-ghost !py-1 !px-2.5 !text-xs">▶ Play</button>
+              <input type="range" id="videoSeekBar" min="0" max="1000" value="0" class="flex-1 accent-amber-400 cursor-pointer">
+              <span id="timeInfo" class="text-[11px] font-mono text-slate-300 whitespace-nowrap">00:00 / 00:00</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+              <span>Preview Controls (Not Mirrored)</span>
+              <span id="assetLabel" class="truncate max-w-[220px]">No media loaded</span>
+            </div>
+
+            <!-- Overlay & Audio Controls -->
+            <div class="grid gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-bold text-slate-300">Overlays (Normalized 0.0–1.0)</span>
+                <div class="flex gap-1.5">
+                  <button type="button" id="addBlurBtn" class="btn-ghost !py-1 !px-2.5 !text-[11px]">+ Blur Box</button>
+                  <button type="button" id="clearBlurBtn" class="btn-ghost !py-1 !px-2.5 !text-[11px]">Clear Blur</button>
+                  <button type="button" id="resetSubPosBtn" class="btn-ghost !py-1 !px-2.5 !text-[11px]">Reset Sub</button>
+                </div>
+              </div>
+              <div class="border-t border-slate-800 pt-2">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-bold text-slate-300">Custom Crop (Zoom & Pan)</span>
+                  <button type="button" id="resetCropBtn" class="btn-ghost !py-0.5 !px-2 !text-[10px]">Reset Crop</button>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                  <div>
+                    <label class="block text-[10px] text-slate-400">Zoom (<span id="cropZoomVal">1.0x</span>)</label>
+                    <input type="range" id="cropZoom" min="100" max="250" value="100" class="w-full accent-amber-400">
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-slate-400">Pan X (<span id="cropXVal">0%</span>)</label>
+                    <input type="range" id="cropX" min="-50" max="50" value="0" class="w-full accent-amber-400">
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-slate-400">Pan Y (<span id="cropYVal">0%</span>)</label>
+                    <input type="range" id="cropY" min="-50" max="50" value="0" class="w-full accent-amber-400">
+                  </div>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Sub Size (<span id="fontValue">24px</span>)</label>
+                  <input type="range" id="subtitleSize" min="14" max="44" value="24" class="w-full accent-amber-400">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Text Color</label>
+                  <input type="color" id="subtitleColor" value="#ffffff" class="h-8 w-full cursor-pointer rounded border border-slate-700 bg-slate-900">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Box BG</label>
+                  <input type="color" id="subtitleBg" value="#090c12" class="h-8 w-full cursor-pointer rounded border border-slate-700 bg-slate-900">
+                </div>
+              </div>
+              <div class="border-t border-slate-800 pt-2.5">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="font-semibold text-slate-300">Original Video Audio Mix</span>
+                  <span id="origVolLabel" class="font-bold text-amber-300">15%</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" class="btn-ghost !py-1 !px-2 !text-[11px]" data-vol="0">Mute (0%)</button>
+                  <button type="button" class="btn-ghost !py-1 !px-2 !text-[11px]" data-vol="15">Auto-Duck (15%)</button>
+                  <input type="range" id="origVolSlider" min="0" max="100" value="15" class="flex-1 accent-amber-400">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Source, AI Engine, Scene Timeline, Voice, Export -->
+        <div class="min-w-0 space-y-4 lg:col-span-7">
+          <!-- 1. Source & Mode -->
+          <div class="panel p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <button type="button" id="modeFileBtn" class="btn-primary !py-1.5 !px-3 !text-xs">Local Video</button>
+                <button type="button" id="modeLinkBtn" class="btn-ghost !py-1.5 !px-3 !text-xs">YouTube Link</button>
+              </div>
+              <select id="studioToolMode" class="field !w-auto !py-1.5 !text-xs">
+                <option value="recap">Mode: Movie Recap</option>
+                <option value="dubbing">Mode: Video Dubbing</option>
+                <option value="translate">Mode: Video Translate</option>
+                <option value="subtitle">Mode: Myanmar Subtitle</option>
+              </select>
+            </div>
+
+            <div id="fileInputWrap">
+              <div id="dropzone" class="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-700 bg-slate-950/50 p-4 text-center hover:border-amber-400/70">
+                <p class="text-xs font-semibold text-slate-200">MP4 / WebM / MOV ဖိုင်ကို ဒီမှာ Drag & Drop လုပ်ပါ သို့မဟုတ် နှိပ်ပြီးရွေးပါ</p>
+                <p class="mt-1 text-[11px] text-slate-400">Auto-Mirror Option ကို အပေါ်မှာ ဖွင့်ထားနိုင်ပါတယ်</p>
+                <input type="file" id="videoFile" accept="video/*" class="hidden">
+              </div>
+            </div>
+
+            <div id="linkInputWrap" class="hidden flex gap-2">
+              <input type="url" id="youtubeUrl" class="field" placeholder="https://www.youtube.com/watch?v=...">
+              <button type="button" id="loadYoutubeBtn" class="btn-ghost whitespace-nowrap">Load Link</button>
+            </div>
+
+            <div class="grid gap-2.5 sm:grid-cols-4">
+              <input type="text" id="movieTitle" class="field" placeholder="Movie / Video Title (Optional)">
+              <select id="geminiModel" class="field">
+                <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite</option>
+                <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+                <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+              </select>
+              <select id="recapStyle" class="field">
+                <option value="Suspense & Gripping">Suspense / Thriller</option>
+                <option value="Emotional Drama">Emotional Drama</option>
+                <option value="Action & Fast-Paced">Action Fast-Paced</option>
+                <option value="Horror & Mystery">Horror Mystery</option>
+                <option value="Natural Storytelling">Natural Storytelling</option>
+              </select>
+              <select id="speakerGender" class="field">
+                <option value="auto">Gender: Auto (ကျွန်တော်/ကျွန်မ)</option>
+                <option value="male">Male (ကျွန်တော်)</option>
+                <option value="female">Female (ကျွန်မ)</option>
+              </select>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="analyzeBtn" class="btn-primary">✦ Generate Burmese Script (Gemini)</button>
+              <button type="button" id="whisperBtn" class="btn-ghost">⏱ Whisper Timestamps (Groq)</button>
+              <button type="button" id="cancelAiBtn" class="btn-ghost hidden !border-rose-500/50 !text-rose-300">Cancel</button>
+              <span id="aiStatus" class="text-xs font-medium text-emerald-300">Ready</span>
+            </div>
+            <div id="aiProgressWrap" class="hidden h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+              <div id="aiProgressBar" class="h-full w-0 bg-amber-400 transition-all duration-300"></div>
+            </div>
+          </div>
+
+          <!-- 2. Scene Timeline Editor -->
+          <div class="panel p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm font-bold text-white">Scene & Subtitle Timeline</h2>
+                <span id="sceneCount" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">0 scenes</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" id="addSceneBtn" class="btn-ghost !py-1 !px-2.5 !text-xs">+ Scene</button>
+                <button type="button" id="importSrtBtn" class="btn-ghost !py-1 !px-2.5 !text-xs">Import SRT</button>
+                <input type="file" id="srtFile" accept=".srt" class="hidden">
+                <button type="button" id="exportSrtBtn" class="btn-ghost !py-1 !px-2.5 !text-xs">Export SRT</button>
+              </div>
+            </div>
+
+            <div id="sceneList" class="max-h-[340px] space-y-2.5 overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- 3. Voice Lab & Export -->
+          <div class="panel p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-bold text-white">Burmese Voiceover & MP4/WebM Export</h2>
+              <span id="ttsStatus" class="text-xs text-slate-400">No audio yet</span>
+            </div>
+            <div class="grid gap-2.5 sm:grid-cols-2">
+              <select id="ttsEngine" class="field">
+                <option value="edge">Edge TTS (Thiha / Nilar · Free)</option>
+                <option value="gemini" selected>Gemini TTS (Multi-Key)</option>
+                <option value="fal">FAL AI Voice Clone</option>
+                <option value="own">Own Audio Upload</option>
+              </select>
+              <select id="ttsModel" class="field">
+                <option value="gemini-3.1-flash-tts-preview" selected>gemini-3.1-flash-tts-preview</option>
+                <option value="gemini-2.5-flash-preview-tts">gemini-2.5-flash-preview-tts</option>
+                <option value="gemini-3.8-flash-tts">gemini-3.8-flash-tts</option>
+                <option value="gemini-2.5-pro-preview-tts">gemini-2.5-pro-preview-tts</option>
+              </select>
+            </div>
+            <div class="grid gap-2.5 sm:grid-cols-2">
+              <div class="flex gap-1.5">
+                <select id="voiceName" class="field flex-1">
+                  <option value="AUTO" selected>Auto Match Speaker (Male ↔ Female)</option>
+                  <option value="my-MM-ThihaNeural">သီဟ (Edge · my-MM-ThihaNeural)</option>
+                  <option value="my-MM-NilarNeural">နီလာ (Edge · my-MM-NilarNeural)</option>
+                  <option value="Puck">Puck (Gemini · Male Youthful)</option>
+                  <option value="Charon">Charon (Male · Deep Storyteller)</option>
+                  <option value="Fenrir">Fenrir (Male · Energetic)</option>
+                  <option value="Orus">Orus (Male · Calm)</option>
+                  <option value="Aoede">Aoede (Female · Expressive / Nilar Style)</option>
+                  <option value="Kore">Kore (Female · Warm Gentle)</option>
+                  <option value="Leda">Leda (Female · Soft)</option>
+                  <option value="Zephyr">Zephyr (Clear Narrator)</option>
+                </select>
+                <button type="button" id="previewVoiceBtn" class="btn-ghost whitespace-nowrap !px-2.5 !text-xs" title="Preview Selected Voice">▶ Test</button>
+              </div>
+              <input type="text" id="voiceStyle" class="field" value="Natural engaging Myanmar storyteller" placeholder="Voice style note">
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-semibold text-slate-300">Voice Speed</span>
+                <span id="voiceSpeedVal" class="font-bold text-amber-300">1.00x</span>
+              </div>
+              <input type="range" id="voiceSpeedSlider" min="75" max="150" value="100" class="w-full accent-amber-400">
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="ttsBtn" class="btn-primary">◉ Generate Voiceover WAV</button>
+              <button type="button" id="ownAudioBtn" class="btn-ghost">Upload Voiceover</button>
+              <input type="file" id="ownAudioFile" accept="audio/*" class="hidden">
+              <button type="button" id="downloadWavBtn" class="btn-ghost">Download WAV</button>
+            </div>
+
+            <audio id="voicePlayer" controls class="hidden w-full h-9"></audio>
+
+            <div class="border-t border-slate-800 pt-3 flex flex-wrap items-center gap-2">
+              <button type="button" id="exportVideoBtn" class="btn-primary !bg-gradient-to-r !from-emerald-400 !to-teal-500">⇧ Render & Export Video</button>
+              <button type="button" id="stopRenderBtn" class="btn-ghost hidden !border-rose-500/50 !text-rose-300">Stop Render</button>
+              <a id="videoDownloadLink" class="hidden btn-primary !bg-sky-400" download="recapflow-mm-export.webm">⬇ Save Rendered Video</a>
+              <button type="button" id="shareVideoBtn" class="hidden btn-ghost !border-sky-400/50 !text-sky-300">📤 Share / Save</button>
+              <span id="renderStatus" class="text-xs text-slate-400"></span>
+            </div>
+            <div id="renderProgressWrap" class="hidden h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+              <div id="renderProgressBar" class="h-full w-0 bg-emerald-400 transition-all duration-200"></div>
+            </div>
+            <video id="exportedVideoPreview" controls playsinline class="hidden w-full max-h-64 rounded-xl border border-slate-800 bg-black mt-2"></video>
+            <p id="mobileDlHint" class="hidden text-[11px] text-amber-300/90">Mobile Preview ထဲမှာ Save နှိပ်မရရင် ညာဘက်အပေါ် ⋯ ကနေ Download ယူပြီး Chrome browser မှာ ဖွင့်သုံးပါ။</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TOOLS -->
+    <section id="tab-tools" class="hidden space-y-4">
+      <div class="panel p-5">
+        <h2 class="text-lg font-bold text-white">RecapFlow MM · Studio Modes</h2>
+        <p class="mt-1 text-xs text-slate-400">အောက်က Mode တစ်ခုကို နှိပ်လိုက်တာနဲ့ Studio ထဲကို အဲဒီ mode ရဲ့ prompt နဲ့ setting တွေ တန်းပြောင်းပေးပါမယ်။</p>
+        <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <button type="button" class="tool-card panel p-4 text-left hover:border-amber-400/60" data-tool="recap">
+            <div class="text-lg">🎬</div>
+            <div class="mt-1.5 text-sm font-bold text-white">Movie Recap</div>
+            <p class="mt-1 text-xs text-slate-400">ဇာတ်ကားတစ်ကားလုံးကို သဘာဝကျတဲ့ မြန်မာစကားပြော ဇာတ်ကြောင်းပြန် Script နဲ့ Scene ခွဲထုတ်ပေးမယ်။</p>
+          </button>
+          <button type="button" class="tool-card panel p-4 text-left hover:border-amber-400/60" data-tool="dubbing">
+            <div class="text-lg">🎙️</div>
+            <div class="mt-1.5 text-sm font-bold text-white">Video Dubbing</div>
+            <p class="mt-1 text-xs text-slate-400">ဇာတ်ကောင် Speaker ခွဲပြီး ကျား/မ (ကျွန်တော်/ကျွန်မ) အသံနေအသံထားနဲ့ မြန်မာနောက်ခံစကားပြော ထည့်မယ်။</p>
+          </button>
+          <button type="button" class="tool-card panel p-4 text-left hover:border-amber-400/60" data-tool="translate">
+            <div class="text-lg">🌐</div>
+            <div class="mt-1.5 text-sm font-bold text-white">Video Translate</div>
+            <p class="mt-1 text-xs text-slate-400">တရုတ်/အင်္ဂလိပ်/ကိုရီးယား စကားပြောတွေကို နိုင်ငံခြားစာလုံးမပါတဲ့ မြန်မာစကားပြောအဖြစ် တိုက်ရိုက်ဘာသာပြန်မယ်။</p>
+          </button>
+          <button type="button" class="tool-card panel p-4 text-left hover:border-amber-400/60" data-tool="voice">
+            <div class="text-lg">🔊</div>
+            <div class="mt-1.5 text-sm font-bold text-white">Voice Clone</div>
+            <p class="mt-1 text-xs text-slate-400">FAL AI Zero-Shot Voice Clone (သီဟ Profile သို့မဟုတ် ကိုယ်ပိုင်အသံ) နဲ့ Dubbing အသံထုတ်မယ်။</p>
+          </button>
+          <button type="button" class="tool-card panel p-4 text-left hover:border-amber-400/60" data-tool="subtitle">
+            <div class="text-lg">💬</div>
+            <div class="mt-1.5 text-sm font-bold text-white">Myanmar Subtitle</div>
+            <p class="mt-1 text-xs text-slate-400">Whisper millisecond timestamp နဲ့ စကားဆုံးတာနဲ့ ချက်ချင်းပျောက်တဲ့ မြန်မာစာတန်းထိုး SRT & Burn-in ထုတ်မယ်။</p>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: KEYS -->
+    <section id="tab-keys" class="hidden space-y-4">
+      <div class="grid gap-4 md:grid-cols-2">
+        <div class="panel p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white">Gemini API Key Pool (Auto-Failover)</h2>
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-amber-400 hover:underline">Key ယူရန် ↗</a>
+          </div>
+          <p class="text-xs text-slate-400">Key အများကြီးကို တစ်ကြောင်းတစ်ခုစီ ထည့်ထားနိုင်ပါတယ်။ 503/429 Error တက်ရင် နောက် Key ကို အလိုအလျောက် ပြောင်းပေးပါမယ်။</p>
+          <textarea id="geminiKeysPool" rows="4" class="field font-mono text-xs" placeholder="AIzaSy...&#10;AIzaSy..."></textarea>
+          <div class="flex items-center justify-between text-xs">
+            <span id="geminiPoolInfo" class="text-emerald-300">0 keys loaded</span>
+            <button type="button" id="saveKeysBtn" class="btn-primary !py-1.5 !px-3 !text-xs">Save Keys Locally</button>
+          </div>
+        </div>
+
+        <div class="panel p-5 space-y-4">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-white">Groq Whisper Key (whisper-large-v3)</h2>
+              <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-amber-400 hover:underline">Key ယူရန် ↗</a>
+            </div>
+            <input type="password" id="groqKey" class="field font-mono text-xs" placeholder="gsk_...">
+          </div>
+
+          <div class="space-y-2 border-t border-slate-800 pt-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-white">Edge TTS Server URL (Thiha / Nilar)</h2>
+              <span class="text-[11px] text-emerald-300">Free Unlimited</span>
+            </div>
+            <input type="text" id="edgeServerUrl" class="field font-mono text-xs" value="http://127.0.0.1:8765" placeholder="http://127.0.0.1:8765 or https://...">
+            <p class="text-[11px] text-slate-400">Windows Laptop မှာ <code>python edge_tts_server.py</code> run ထားပြီး Chrome မှာ ဖွင့်သုံးပါ (သို့) HTTPS tunnel URL ထည့်သုံးပါ။</p>
+          </div>
+
+          <div class="space-y-2 border-t border-slate-800 pt-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-white">FAL AI Key (Voice Clone)</h2>
+              <a href="https://fal.ai/dashboard/keys" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-amber-400 hover:underline">Key ယူရန် ↗</a>
+            </div>
+            <input type="password" id="falKey" class="field font-mono text-xs" placeholder="fal_key_...">
+            <input type="url" id="falRefAudioUrl" class="field text-xs" placeholder="Reference Voice Audio URL (Optional for Thiha / Custom Clone)">
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- In-page Confirmation Modal (No browser confirm()) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
+    <div class="panel max-w-sm w-full p-5 space-y-4">
+      <h3 class="text-sm font-bold text-white" id="confirmTitle">Confirm Action</h3>
+      <p class="text-xs text-slate-300" id="confirmMessage"></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="confirmCancel" class="btn-ghost">Cancel</button>
+        <button type="button" id="confirmOk" class="btn-primary">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast-box" role="status" aria-live="polite"></div>
+
+  <input type="file" id="importProjectFile" accept=".json" class="hidden">
+
+  <script>
+    "use strict";
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      const STORAGE_PROJECTS = "recapflow_mm_projects_v1";
+      const STORAGE_KEYS = "recapflow_mm_keys_v1";
+      const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta";
+
+      const state = {
+        tab: "dashboard",
+        mode: "file",
+        toolMode: "recap",
+        youtubeUrl: "",
+        youtubeId: "",
+        videoFile: null,
+        videoObjectUrl: "",
+        durationMs: 0,
+        scenes: [],
+        selected: 0,
+        busy: false,
+        abort: null,
+        audioParts: [],
+        audioDurations: [],
+        audioBlob: null,
+        audioUrl: "",
+        exportedUrl: "",
+        rendering: false,
+        stopRender: false,
+        recorder: null,
+        keyIndex: 0,
+        subtitleBox: { x: 0.08, y: 0.76, w: 0.84, h: 0.14 },
+        blurBoxes: [],
+        mirror: false,
+        cropZoom: 1,
+        cropX: 0,
+        cropY: 0,
+        voiceSpeed: 1.0,
+        origVolume: 0.15
+      };
+
+      let toastTimer = null;
+      function notify(msg, isError) {
+        const box = $("toast");
+        box.textContent = msg;
+        box.className = "toast-box show" + (isError ? " error" : "");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { box.className = "toast-box"; }, 5000);
+      }
+
+      function askModal(title, message) {
+        return new Promise((resolve) => {
+          $("confirmTitle").textContent = title;
+          $("confirmMessage").textContent = message;
+          $("confirmModal").classList.remove("hidden");
+          $("confirmModal").classList.add("flex");
+          const close = (val) => {
+            $("confirmModal").classList.add("hidden");
+            $("confirmModal").classList.remove("flex");
+            $("confirmOk").onclick = null;
+            $("confirmCancel").onclick = null;
+            resolve(val);
+          };
+          $("confirmOk").onclick = () => close(true);
+          $("confirmCancel").onclick = () => close(false);
+        });
+      }
+
+      function safeReadStorage(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch { return fallback; }
+      }
+      function safeWriteStorage(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+      }
+
+      // Navigation
+      function switchTab(tab) {
+        state.tab = tab;
+        ["dashboard", "studio", "tools", "keys"].forEach((t) => {
+          $("tab-" + t).classList.toggle("hidden", t !== tab);
+        });
+        document.querySelectorAll(".nav-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.tab === tab);
+        });
+      }
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      // Keys Management & Rotation
+      function getGeminiKeys() {
+        return $("geminiKeysPool").value
+          .split(/[\n,]+/)
+          .map((k) => k.trim())
+          .filter(Boolean);
+      }
+      function refreshKeyBadges() {
+        const keys = getGeminiKeys();
+        $("keyPoolBadge").textContent = keys.length + (keys.length === 1 ? " Key" : " Keys");
+        $("geminiPoolInfo").textContent = keys.length + " Gemini keys active";
+        $("dashKeyStat").textContent = keys.length ? (keys.length + " Gemini Key(s) Ready") : "Keys Tab တွင် Key ထည့်ပါ";
+      }
+      function loadSavedKeys() {
+        const saved = safeReadStorage(STORAGE_KEYS, {});
+        if (saved.geminiPool) $("geminiKeysPool").value = saved.geminiPool;
+        if (saved.groqKey) $("groqKey").value = saved.groqKey;
+        if (saved.falKey) $("falKey").value = saved.falKey;
+        if (saved.falRefAudioUrl) $("falRefAudioUrl").value = saved.falRefAudioUrl;
+        if (saved.edgeServerUrl) $("edgeServerUrl").value = saved.edgeServerUrl;
+        refreshKeyBadges();
+      }
+      $("saveKeysBtn").addEventListener("click", () => {
+        safeWriteStorage(STORAGE_KEYS, {
+          geminiPool: $("geminiKeysPool").value,
+          groqKey: $("groqKey").value.trim(),
+          falKey: $("falKey").value.trim(),
+          falRefAudioUrl: $("falRefAudioUrl").value.trim(),
+          edgeServerUrl: $("edgeServerUrl").value.trim()
+        });
+        refreshKeyBadges();
+        notify("API Keys များကို Browser ထဲမှာ သိမ်းဆည်းပြီးပါပြီ။");
+      });
+      $("geminiKeysPool").addEventListener("input", refreshKeyBadges);
+
+      async function geminiFetchWithFailover(path, payload, signal, startOffset) {
+        const keys = getGeminiKeys();
+        if (!keys.length) throw Error("Keys Tab တွင် Gemini API Key အနည်းဆုံး ၁ ခု ထည့်ပါ။");
+        let lastErr = null;
+        const baseIdx = Number.isFinite(startOffset) ? startOffset : state.keyIndex;
+        for (let round = 0; round < 3; round++) {
+          let hitRateLimit = false;
+          for (let attempt = 0; attempt < keys.length; attempt++) {
+            const idx = (baseIdx + attempt) % keys.length;
+            const key = keys[idx];
+            try {
+              const res = await fetch(GEMINI_BASE + path + "?key=" + encodeURIComponent(key), {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+                signal
+              });
+              const data = await res.json().catch(() => ({}));
+              if (res.status === 429 || res.status === 503) {
+                hitRateLimit = true;
+                const detail = (data.error && data.error.message) ? data.error.message.slice(0, 90) : "Rate Limit";
+                lastErr = Error("Key #" + (idx + 1) + " HTTP " + res.status + ": " + detail);
+                state.keyIndex = (idx + 1) % keys.length;
+                continue;
+              }
+              if (!res.ok) {
+                throw Error((data.error && data.error.message) || ("Gemini HTTP " + res.status));
+              }
+              state.keyIndex = idx;
+              return data;
+            } catch (err) {
+              if (err.name === "AbortError") throw err;
+              lastErr = err;
+            }
+          }
+          if (!hitRateLimit) break;
+          await new Promise((r) => setTimeout(r, (round + 1) * 3500));
+        }
+        throw lastErr || Error("Gemini API Key အားလုံး Rate Limit ပြည့်နေပါတယ်။ ခဏစောင့်ပြီး ပြန်စမ်းပါ။");
+      }
+
+      // Time Helpers
+      function formatTime(ms) {
+        ms = Math.max(0, Math.round(Number(ms) || 0));
+        const total = Math.floor(ms / 1000);
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const s = total % 60;
+        return (h ? String(h).padStart(2, "0") + ":" : "") + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+      }
+      function srtTime(ms) {
+        ms = Math.max(0, Math.round(ms));
+        return String(Math.floor(ms / 3600000)).padStart(2, "0") + ":" +
+          String(Math.floor((ms % 3600000) / 60000)).padStart(2, "0") + ":" +
+          String(Math.floor((ms % 60000) / 1000)).padStart(2, "0") + "," +
+          String(ms % 1000).padStart(3, "0");
+      }
+      function parseSrtTime(text) {
+        const m = String(text).trim().match(/^(\d{2}):(\d{2}):(\d{2})[,.](\d{1,3})$/);
+        if (!m) return NaN;
+        return (+m[1] * 3600 + +m[2] * 60 + +m[3]) * 1000 + Number(m[4].padEnd(3, "0"));
+      }
+      function setStatus(id, text, isError) {
+        const el = $(id);
+        el.textContent = text;
+        el.className = isError ? "text-xs font-medium text-rose-400" : "text-xs font-medium text-emerald-300";
+      }
+
+      // Preview Aspect Ratio & Mirror
+      function applyStageStyle() {
+        const stage = $("previewStage");
+        const ratio = $("aspectRatio").value;
+        stage.className = "preview-stage mx-auto flex items-center justify-center";
+        if (ratio === "9:16") stage.classList.add("aspect-[9/16]", "max-h-[500px]");
+        else if (ratio === "16:9") stage.classList.add("aspect-video");
+        else if (ratio === "1:1") stage.classList.add("aspect-square", "max-h-[460px]");
+        else if (ratio === "4:3") stage.classList.add("aspect-[4/3]");
+        else stage.classList.add("aspect-video");
+
+        const sx = (state.mirror ? -1 : 1) * state.cropZoom;
+        const sy = state.cropZoom;
+        const tx = (state.mirror ? -state.cropX : state.cropX);
+        $("localPlayer").style.transform = `translate(${tx}%, ${state.cropY}%) scale(${sx}, ${sy})`;
+      }
+      $("aspectRatio").addEventListener("change", applyStageStyle);
+      $("mirrorToggle").addEventListener("change", (e) => {
+        state.mirror = e.target.checked;
+        applyStageStyle();
+      });
+      function syncCropControls() {
+        state.cropZoom = Number($("cropZoom").value) / 100;
+        state.cropX = Number($("cropX").value);
+        state.cropY = Number($("cropY").value);
+        $("cropZoomVal").textContent = state.cropZoom.toFixed(2).replace(/\.00$/, ".0") + "x";
+        $("cropXVal").textContent = state.cropX + "%";
+        $("cropYVal").textContent = state.cropY + "%";
+        applyStageStyle();
+      }
+      ["cropZoom", "cropX", "cropY"].forEach((id) => $(id).addEventListener("input", syncCropControls));
+      $("resetCropBtn").addEventListener("click", () => {
+        $("cropZoom").value = "100"; $("cropX").value = "0"; $("cropY").value = "0";
+        syncCropControls();
+      });
+
+      // Audio Volume Mix
+      function setOrigVol(pct) {
+        const v = Math.max(0, Math.min(100, Number(pct)));
+        state.origVolume = v / 100;
+        $("origVolSlider").value = String(v);
+        $("origVolLabel").textContent = v + "%";
+        $("localPlayer").volume = state.origVolume;
+        $("localPlayer").muted = v === 0;
+      }
+      document.querySelectorAll("[data-vol]").forEach((btn) => {
+        btn.addEventListener("click", () => setOrigVol(btn.dataset.vol));
+      });
+      $("origVolSlider").addEventListener("input", (e) => setOrigVol(e.target.value));
+
+      // Draggable & Resizable Subtitle Box + Blur Boxes (Normalized 0.0 - 1.0)
+      function applySubBoxDom() {
+        const el = $("subtitleOverlay");
+        el.style.left = (state.subtitleBox.x * 100).toFixed(2) + "%";
+        el.style.top = (state.subtitleBox.y * 100).toFixed(2) + "%";
+        el.style.width = (state.subtitleBox.w * 100).toFixed(2) + "%";
+        el.style.height = (state.subtitleBox.h * 100).toFixed(2) + "%";
+        el.style.color = $("subtitleColor").value;
+        el.style.background = $("subtitleBg").value + "cc";
+        el.style.fontSize = Math.max(11, Math.round(Number($("subtitleSize").value) * 0.65)) + "px";
+        $("fontValue").textContent = $("subtitleSize").value + "px";
+      }
+      ["subtitleSize", "subtitleColor", "subtitleBg"].forEach((id) => {
+        $(id).addEventListener("input", applySubBoxDom);
+      });
+      $("resetSubPosBtn").addEventListener("click", () => {
+        state.subtitleBox = { x: 0.08, y: 0.76, w: 0.84, h: 0.14 };
+        applySubBoxDom();
+      });
+
+      function makeDraggableBox(el, boxRef, isResizeHandle, onChange) {
+        el.addEventListener("pointerdown", (e) => {
+          e.stopPropagation();
+          const stage = $("previewStage").getBoundingClientRect();
+          const startX = e.clientX, startY = e.clientY;
+          const orig = { ...boxRef };
+          const move = (ev) => {
+            const dx = (ev.clientX - startX) / stage.width;
+            const dy = (ev.clientY - startY) / stage.height;
+            if (isResizeHandle) {
+              boxRef.w = Math.max(0.12, Math.min(1 - orig.x, orig.w + dx));
+              boxRef.h = Math.max(0.06, Math.min(1 - orig.y, orig.h + dy));
+            } else {
+              boxRef.x = Math.max(0, Math.min(1 - orig.w, orig.x + dx));
+              boxRef.y = Math.max(0, Math.min(1 - orig.h, orig.y + dy));
+            }
+            onChange();
+          };
+          const up = () => {
+            window.removeEventListener("pointermove", move);
+            window.removeEventListener("pointerup", up);
+          };
+          window.addEventListener("pointermove", move);
+          window.addEventListener("pointerup", up);
+        });
+      }
+      makeDraggableBox($("subtitleOverlay"), state.subtitleBox, false, applySubBoxDom);
+      makeDraggableBox($("subResizeHandle"), state.subtitleBox, true, applySubBoxDom);
+
+      function renderBlurBoxes() {
+        const layer = $("blurLayer");
+        layer.replaceChildren();
+        state.blurBoxes.forEach((box) => {
+          const div = document.createElement("div");
+          div.className = "overlay-box overlay-blur pointer-events-auto";
+          div.style.left = (box.x * 100).toFixed(2) + "%";
+          div.style.top = (box.y * 100).toFixed(2) + "%";
+          div.style.width = (box.w * 100).toFixed(2) + "%";
+          div.style.height = (box.h * 100).toFixed(2) + "%";
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.textContent = "×";
+          delBtn.className = "absolute -top-2 -right-2 h-5 w-5 rounded-full bg-rose-500 text-[11px] font-bold text-white flex items-center justify-center shadow";
+          delBtn.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+          delBtn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            state.blurBoxes = state.blurBoxes.filter((b) => b !== box);
+            renderBlurBoxes();
+          });
+          const handle = document.createElement("div");
+          handle.className = "resize-handle";
+          div.append(delBtn, handle);
+          const sync = () => {
+            div.style.left = (box.x * 100).toFixed(2) + "%";
+            div.style.top = (box.y * 100).toFixed(2) + "%";
+            div.style.width = (box.w * 100).toFixed(2) + "%";
+            div.style.height = (box.h * 100).toFixed(2) + "%";
+          };
+          makeDraggableBox(div, box, false, sync);
+          makeDraggableBox(handle, box, true, sync);
+          layer.appendChild(div);
+        });
+      }
+      $("addBlurBtn").addEventListener("click", () => {
+        state.blurBoxes.push({ x: 0.1, y: 0.82, w: 0.8, h: 0.1 });
+        renderBlurBoxes();
+      });
+      $("clearBlurBtn").addEventListener("click", () => {
+        state.blurBoxes = [];
+        renderBlurBoxes();
+      });
+
+      // Source Switching & Loading
+      function switchSourceMode(mode) {
+        state.mode = mode;
+        $("fileInputWrap").classList.toggle("hidden", mode !== "file");
+        $("linkInputWrap").classList.toggle("hidden", mode !== "link");
+        $("modeFileBtn").className = mode === "file" ? "btn-primary !py-1.5 !px-3 !text-xs" : "btn-ghost !py-1.5 !px-3 !text-xs";
+        $("modeLinkBtn").className = mode === "link" ? "btn-primary !py-1.5 !px-3 !text-xs" : "btn-ghost !py-1.5 !px-3 !text-xs";
+      }
+      $("modeFileBtn").addEventListener("click", () => switchSourceMode("file"));
+      $("modeLinkBtn").addEventListener("click", () => switchSourceMode("link"));
+
+      function pickVideoFile(file) {
+        if (!file) return;
+        if (state.videoObjectUrl) URL.revokeObjectURL(state.videoObjectUrl);
+        state.videoFile = file;
+        state.videoObjectUrl = URL.createObjectURL(file);
+        const player = $("localPlayer");
+        player.src = state.videoObjectUrl;
+        player.classList.remove("hidden");
+        $("youtubeEmbed").classList.add("hidden");
+        $("emptyStageMsg").classList.add("hidden");
+        $("assetLabel").textContent = file.name;
+        setOrigVol($("origVolSlider").value);
+        // Auto-mirror option convenience on import
+        state.mirror = true;
+        $("mirrorToggle").checked = true;
+        applyStageStyle();
+        player.addEventListener("loadedmetadata", () => {
+          state.durationMs = Number.isFinite(player.duration) ? player.duration * 1000 : 0;
+          $("timeInfo").textContent = "00:00 / " + formatTime(state.durationMs);
+        }, { once: true });
+        notify("Video loaded (Auto-Mirror enabled).");
+      }
+      $("dropzone").addEventListener("click", () => $("videoFile").click());
+      $("videoFile").addEventListener("change", (e) => pickVideoFile(e.target.files[0]));
+      $("dropzone").addEventListener("dragover", (e) => e.preventDefault());
+      $("dropzone").addEventListener("drop", (e) => { e.preventDefault(); pickVideoFile(e.dataTransfer.files[0]); });
+
+      // Custom Play/Pause & Seek Bar (unaffected by Mirror)
+      $("playPauseBtn").addEventListener("click", () => {
+        const p = $("localPlayer");
+        if (!state.videoFile) return notify("Local Video File အရင်ထည့်ပါ။", true);
+        if (p.paused) p.play().catch(() => {});
+        else p.pause();
+      });
+      $("localPlayer").addEventListener("play", () => { $("playPauseBtn").textContent = "⏸ Pause"; });
+      $("localPlayer").addEventListener("pause", () => { $("playPauseBtn").textContent = "▶ Play"; });
+      $("videoSeekBar").addEventListener("input", (e) => {
+        const p = $("localPlayer");
+        if (Number.isFinite(p.duration) && p.duration > 0) {
+          p.currentTime = (Number(e.target.value) / 1000) * p.duration;
+        }
+      });
+
+      // Live Subtitle Sync (disappears immediately when speech segment ends!)
+      $("localPlayer").addEventListener("timeupdate", () => {
+        const player = $("localPlayer");
+        const curMs = player.currentTime * 1000;
+        $("timeInfo").textContent = formatTime(curMs) + " / " + formatTime(state.durationMs);
+        if (Number.isFinite(player.duration) && player.duration > 0) {
+          $("videoSeekBar").value = String(Math.round((player.currentTime / player.duration) * 1000));
+        }
+        const active = state.scenes.find((s) => s.enabled && curMs >= s.startMs && curMs <= s.endMs);
+        const subBox = $("subtitleOverlay");
+        if (active) {
+          subBox.style.opacity = "1";
+          $("subtitlePreviewText").textContent = active.text;
+        } else if (state.scenes.length) {
+          subBox.style.opacity = "0";
+        }
+      });
+
+      function parseYouTubeId(link) {
+        const url = new URL(link.trim());
+        const host = url.hostname.toLowerCase();
+        if (host === "youtu.be") return url.pathname.split("/")[1] || "";
+        if (url.pathname.startsWith("/shorts/")) return url.pathname.split("/")[2] || "";
+        return url.searchParams.get("v") || "";
+      }
+      $("loadYoutubeBtn").addEventListener("click", () => {
+        try {
+          const id = parseYouTubeId($("youtubeUrl").value);
+          if (!/^[A-Za-z0-9_-]{11}$/.test(id)) throw Error("YouTube URL မမှန်ပါ။");
+          state.youtubeId = id;
+          state.youtubeUrl = "https://www.youtube.com/watch?v=" + id;
+          const iframe = document.createElement("iframe");
+          iframe.src = "https://www.youtube-nocookie.com/embed/" + id + "?rel=0";
+          iframe.className = "h-full w-full";
+          iframe.allowFullscreen = true;
+          $("youtubeEmbed").replaceChildren(iframe);
+          $("youtubeEmbed").classList.remove("hidden");
+          $("localPlayer").classList.add("hidden");
+          $("emptyStageMsg").classList.add("hidden");
+          $("assetLabel").textContent = "YouTube · " + id;
+          notify("YouTube video loaded.");
+        } catch (err) { notify(err.message, true); }
+      });
+
+      // Gemini Video Script Generation
+      function buildBurmesePrompt() {
+        const mode = $("studioToolMode").value;
+        const style = $("recapStyle").value;
+        const gender = $("speakerGender").value;
+        const title = $("movieTitle").value.trim() || "Unspecified";
+        const genderRule = gender === "male" ? "Use male first-person (ကျွန်တော်) where appropriate." :
+          gender === "female" ? "Use female first-person (ကျွန်မ) where appropriate." :
+          "Detect speaker gender accurately and use ကျွန်တော် for male or ကျွန်မ for female.";
+        return [
+          "You are RecapFlow MM, an expert Myanmar video localization & movie recap writer.",
+          "Mode: " + mode.toUpperCase() + ". Tone/Style: " + style + ". Title hint: " + title + ".",
+          "CRITICAL RULES:",
+          "1. Write 100% PURE natural everyday spoken Burmese (မြန်မာစကားပြော စစ်စစ်: တယ်/နော်/လေ/ပေါ့/မယ်) — STRICTLY FORBIDDEN to use stiff bookish/literary words (သည်/၏/၍/၌/၎င်း), and ZERO stray Chinese or foreign characters.",
+          "2. Identify speaker clearly (e.g., Narrator, Male Lead, Female Lead). " + genderRule,
+          "3. Provide exact integer millisecond timestamps (start_ms, end_ms) matching the actual speech/action.",
+          "Return ONLY valid JSON with no markdown:",
+          '{"scenes":[{"start_ms":0,"end_ms":4500,"speaker":"Narrator","text":"သဘာဝကျတဲ့ မြန်မာစကားပြော စာသား"}]}'
+        ].join("\n");
+      }
+
+      async function toBase64(file) {
+        return new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(String(r.result).split(",")[1]);
+          r.onerror = () => reject(Error("File read failed"));
+          r.readAsDataURL(file);
+        });
+      }
+
+      async function uploadToGeminiFiles(file, signal) {
+        const keys = getGeminiKeys();
+        if (!keys.length) throw Error("Gemini API Key ထည့်ပါ။");
+        const key = keys[state.keyIndex % keys.length];
+        const mime = file.type || "video/mp4";
+        const init = await fetch("https://generativelanguage.googleapis.com/upload/v1beta/files?key=" + encodeURIComponent(key), {
+          method: "POST",
+          headers: {
+            "X-Goog-Upload-Protocol": "resumable",
+            "X-Goog-Upload-Command": "start",
+            "X-Goog-Upload-Header-Content-Length": String(file.size),
+            "X-Goog-Upload-Header-Content-Type": mime,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ file: { display_name: file.name.slice(0, 100) } }),
+          signal
+        });
+        if (!init.ok) throw Error("Files API upload init failed: " + init.status);
+        const uploadUrl = init.headers.get("x-goog-upload-url");
+        if (!uploadUrl) throw Error("Missing upload URL from Gemini Files API.");
+        const done = await fetch(uploadUrl, {
+          method: "POST",
+          headers: { "X-Goog-Upload-Offset": "0", "X-Goog-Upload-Command": "upload, finalize", "Content-Type": mime },
+          body: file,
+          signal
+        });
+        const info = (await done.json()).file;
+        if (!info || !info.uri) throw Error("No file URI returned.");
+        return info;
+      }
+
+      $("analyzeBtn").addEventListener("click", async () => {
+        if (state.busy) return;
+        if (!getGeminiKeys().length) return notify("Keys Tab တွင် Gemini Key ထည့်ပါ။", true);
+        if (state.mode === "file" && !state.videoFile) return notify("Video File အရင်ထည့်ပါ။", true);
+        if (state.mode === "link" && !state.youtubeUrl) return notify("YouTube Link အရင် Load လုပ်ပါ။", true);
+
+        state.busy = true;
+        state.abort = new AbortController();
+        $("analyzeBtn").disabled = true;
+        $("cancelAiBtn").classList.remove("hidden");
+        $("aiProgressWrap").classList.remove("hidden");
+        $("aiProgressBar").style.width = "20%";
+        setStatus("aiStatus", "Preparing Gemini analysis...");
+        $("dashTaskStatus").textContent = "Generating Burmese Script...";
+
+        try {
+          const parts = [{ text: buildBurmesePrompt() }];
+          if (state.mode === "file") {
+            const f = state.videoFile;
+            if (f.size <= 14 * 1024 * 1024) {
+              parts.push({ inline_data: { mime_type: f.type || "video/mp4", data: await toBase64(f) } });
+            } else {
+              setStatus("aiStatus", "Uploading video to Gemini Files API...");
+              const uploaded = await uploadToGeminiFiles(f, state.abort.signal);
+              parts.push({ file_data: { mime_type: uploaded.mimeType || f.type || "video/mp4", file_uri: uploaded.uri } });
+            }
+          } else {
+            parts.push({ file_data: { file_uri: state.youtubeUrl } });
+          }
+
+          $("aiProgressBar").style.width = "60%";
+          setStatus("aiStatus", "Gemini generating spoken Burmese script...");
+          const chosen = $("geminiModel").value;
+          const candidates = [chosen, "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"].filter((v, i, a) => a.indexOf(v) === i);
+          let data = null, modelErr = null;
+          for (const mdl of candidates) {
+            try {
+              setStatus("aiStatus", "Calling " + mdl + "...");
+              data = await geminiFetchWithFailover("/models/" + mdl + ":generateContent", {
+                contents: [{ role: "user", parts }],
+                generationConfig: { responseMimeType: "application/json" }
+              }, state.abort.signal);
+              break;
+            } catch (e) {
+              if (e.name === "AbortError") throw e;
+              modelErr = e;
+              if (!/no longer available|not found|404|deprecated/i.test(e.message)) throw e;
+            }
+          }
+          if (!data) throw modelErr || Error("Gemini model error");
+
+          const rawText = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("\n") || "";
+          const b = rawText.indexOf("{"), e = rawText.lastIndexOf("}");
+          if (b < 0 || e <= b) throw Error("AI response JSON မမှန်ပါ။");
+          const parsed = JSON.parse(rawText.slice(b, e + 1));
+          if (!Array.isArray(parsed.scenes) || !parsed.scenes.length) throw Error("Scene မထွက်လာပါ။");
+
+          state.scenes = parsed.scenes.map((s) => ({
+            startMs: Math.max(0, Math.round(Number(s.start_ms) || 0)),
+            endMs: Math.max(1000, Math.round(Number(s.end_ms) || 4000)),
+            speaker: String(s.speaker || "Narrator"),
+            text: String(s.text || s.narration || "").trim(),
+            enabled: true
+          })).filter((s) => s.text && s.endMs > s.startMs);
+
+          renderScenes();
+          saveCurrentToHistory();
+          $("aiProgressBar").style.width = "100%";
+          setStatus("aiStatus", state.scenes.length + " scenes generated!");
+          $("dashTaskStatus").textContent = "Script Ready (" + state.scenes.length + " scenes)";
+          notify("မြန်မာ Script ထုတ်ပြီးပါပြီ။");
+        } catch (err) {
+          setStatus("aiStatus", err.name === "AbortError" ? "Cancelled" : err.message, true);
+          $("dashTaskStatus").textContent = "Idle";
+          if (err.name !== "AbortError") notify(err.message, true);
+        } finally {
+          state.busy = false;
+          state.abort = null;
+          $("analyzeBtn").disabled = false;
+          $("cancelAiBtn").classList.add("hidden");
+        }
+      });
+
+      $("cancelAiBtn").addEventListener("click", () => { if (state.abort) state.abort.abort(); });
+
+      // Groq Whisper Exact Millisecond Timestamps
+      $("whisperBtn").addEventListener("click", async () => {
+        const groqKey = $("groqKey").value.trim();
+        if (!groqKey) return notify("Keys Tab တွင် Groq Whisper Key ထည့်ပါ။", true);
+        if (!state.videoFile) return notify("Local Video File ထည့်မှ Whisper Timestamp ထုတ်နိုင်ပါမယ်။", true);
+        if (state.videoFile.size > 25 * 1024 * 1024) return notify("Groq Whisper direct upload က 25MB အောက် ဖိုင်အတွက်ပဲ ရပါတယ်။", true);
+
+        setStatus("aiStatus", "Groq Whisper extracting exact millisecond timestamps...");
+        try {
+          const fd = new FormData();
+          fd.append("file", state.videoFile);
+          fd.append("model", "whisper-large-v3");
+          fd.append("response_format", "verbose_json");
+          const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + groqKey },
+            body: fd
+          });
+          const data = await res.json();
+          if (!res.ok) throw Error(data.error?.message || ("Groq HTTP " + res.status));
+          if (!Array.isArray(data.segments) || !data.segments.length) throw Error("Whisper segments မတွေ့ပါ။");
+          state.scenes = data.segments.map((seg) => ({
+            startMs: Math.round(seg.start * 1000),
+            endMs: Math.round(seg.end * 1000),
+            speaker: "Speaker",
+            text: String(seg.text || "").trim(),
+            enabled: true
+          })).filter((s) => s.text);
+          renderScenes();
+          setStatus("aiStatus", state.scenes.length + " Whisper segments loaded!");
+          notify("Groq Whisper timestamps ရပါပြီ။");
+        } catch (err) {
+          setStatus("aiStatus", err.message, true);
+          notify(err.message, true);
+        }
+      });
+
+      // Scene Rendering & Controls
+      function renderScenes() {
+        const list = $("sceneList");
+        list.replaceChildren();
+        $("sceneCount").textContent = state.scenes.length + " scenes";
+        $("dashSceneStat").textContent = state.scenes.length + " Scenes";
+        if (!state.scenes.length) {
+          const empty = document.createElement("div");
+          empty.className = "rounded-xl border border-dashed border-slate-700 p-6 text-center text-xs text-slate-400";
+          empty.textContent = "Scene မရှိသေးပါ။ Gemini Script ထုတ်ပါ သို့မဟုတ် + Scene နှိပ်ပြီး ကိုယ်တိုင်ထည့်ပါ။";
+          list.appendChild(empty);
+          return;
+        }
+        state.scenes.forEach((sc, idx) => {
+          const card = document.createElement("div");
+          card.className = "rounded-xl border " + (state.selected === idx ? "border-amber-400/70 bg-slate-900/90" : "border-slate-800 bg-slate-950/60") + " p-3 space-y-2";
+
+          const top = document.createElement("div");
+          top.className = "flex flex-wrap items-center justify-between gap-2 text-xs";
+          const left = document.createElement("div");
+          left.className = "flex items-center gap-2";
+          left.innerHTML = `<span class="font-bold text-amber-300">#${idx + 1}</span>`;
+          const spk = document.createElement("input");
+          spk.type = "text"; spk.value = sc.speaker || "Narrator";
+          spk.className = "rounded bg-slate-900 border border-slate-700 px-2 py-0.5 text-[11px] text-sky-300 w-28";
+          spk.addEventListener("input", () => { sc.speaker = spk.value; });
+          left.appendChild(spk);
+
+          const right = document.createElement("div");
+          right.className = "flex items-center gap-2";
+          const startIn = document.createElement("input");
+          startIn.type = "number"; startIn.value = sc.startMs; startIn.title = "Start (ms)";
+          startIn.className = "w-20 rounded bg-slate-900 border border-slate-700 px-1.5 py-0.5 text-[11px] text-slate-200";
+          startIn.addEventListener("change", () => { sc.startMs = Math.max(0, Number(startIn.value) || 0); });
+          const endIn = document.createElement("input");
+          endIn.type = "number"; endIn.value = sc.endMs; endIn.title = "End (ms)";
+          endIn.className = "w-20 rounded bg-slate-900 border border-slate-700 px-1.5 py-0.5 text-[11px] text-slate-200";
+          endIn.addEventListener("change", () => { sc.endMs = Math.max(sc.startMs + 200, Number(endIn.value) || sc.startMs + 2000); });
+          const chk = document.createElement("input");
+          chk.type = "checkbox"; chk.checked = sc.enabled; chk.className = "accent-amber-400";
+          chk.addEventListener("change", () => { sc.enabled = chk.checked; });
+          right.append(startIn, document.createTextNode("→"), endIn, document.createTextNode("ms"), chk);
+          top.append(left, right);
+
+          const txt = document.createElement("textarea");
+          txt.rows = 2; txt.value = sc.text;
+          txt.className = "field !text-xs !py-1.5";
+          txt.addEventListener("input", () => { sc.text = txt.value; });
+
+          const btns = document.createElement("div");
+          btns.className = "flex flex-wrap gap-1.5";
+          const mkBtn = (label, fn) => {
+            const b = document.createElement("button");
+            b.type = "button"; b.textContent = label;
+            b.className = "btn-ghost !py-1 !px-2 !text-[11px]";
+            b.addEventListener("click", fn);
+            return b;
+          };
+          btns.append(
+            mkBtn("▶ Play Scene", () => previewScene(idx)),
+            mkBtn("↑", () => moveScene(idx, -1)),
+            mkBtn("↓", () => moveScene(idx, 1)),
+            mkBtn("Delete", () => { state.scenes.splice(idx, 1); renderScenes(); })
+          );
+          card.append(top, txt, btns);
+          card.addEventListener("click", () => { state.selected = idx; });
+          list.appendChild(card);
+        });
+      }
+
+      function moveScene(i, d) {
+        const j = i + d;
+        if (j < 0 || j >= state.scenes.length) return;
+        [state.scenes[i], state.scenes[j]] = [state.scenes[j], state.scenes[i]];
+        state.selected = j;
+        renderScenes();
+      }
+
+      function previewScene(idx) {
+        const sc = state.scenes[idx];
+        if (!sc) return;
+        $("subtitlePreviewText").textContent = sc.text;
+        $("subtitleOverlay").style.opacity = "1";
+        if (state.videoFile) {
+          const p = $("localPlayer");
+          p.currentTime = sc.startMs / 1000;
+          p.play().catch(() => {});
+          const onTime = () => {
+            if (p.currentTime * 1000 >= sc.endMs) { p.pause(); p.removeEventListener("timeupdate", onTime); }
+          };
+          p.addEventListener("timeupdate", onTime);
+        }
+      }
+
+      $("addSceneBtn").addEventListener("click", () => {
+        const last = state.scenes[state.scenes.length - 1];
+        const start = last ? last.endMs : 0;
+        state.scenes.push({ startMs: start, endMs: start + 4000, speaker: "Narrator", text: "မြန်မာစကားပြော စာသား...", enabled: true });
+        renderScenes();
+      });
+
+      // SRT Import / Export
+      $("importSrtBtn").addEventListener("click", () => $("srtFile").click());
+      $("srtFile").addEventListener("change", async (e) => {
+        const f = e.target.files[0]; e.target.value = "";
+        if (!f) return;
+        try {
+          const raw = (await f.text()).replace(/\r/g, "").replace(/^\uFEFF/, "").trim();
+          const blocks = raw.split(/\n\s*\n/);
+          const parsed = [];
+          for (const b of blocks) {
+            const lines = b.split("\n").map((x) => x.trim()).filter(Boolean);
+            const at = lines.findIndex((l) => l.includes("-->"));
+            if (at < 0) continue;
+            const m = lines[at].match(/(\d{2}:\d{2}:\d{2}[,.]\d{1,3})\s*-->\s*(\d{2}:\d{2}:\d{2}[,.]\d{1,3})/);
+            if (!m) continue;
+            const s = parseSrtTime(m[1]), en = parseSrtTime(m[2]);
+            const text = lines.slice(at + 1).join(" ").trim();
+            if (Number.isFinite(s) && Number.isFinite(en) && en > s && text) {
+              parsed.push({ startMs: s, endMs: en, speaker: "Subtitle", text, enabled: true });
+            }
+          }
+          if (!parsed.length) throw Error("SRT format မမှန်ပါ။");
+          if (state.scenes.length && !(await askModal("Replace Scenes?", "လက်ရှိ Scene တွေကို SRT နဲ့ အစားထိုးမှာလား?"))) return;
+          state.scenes = parsed;
+          renderScenes();
+          notify(parsed.length + " SRT scenes imported.");
+        } catch (err) { notify(err.message, true); }
+      });
+
+      $("exportSrtBtn").addEventListener("click", () => {
+        const active = state.scenes.filter((s) => s.enabled && s.text.trim());
+        if (!active.length) return notify("Scene မရှိသေးပါ။", true);
+        const srt = active.map((s, i) => `${i + 1}\n${srtTime(s.startMs)} --> ${srtTime(s.endMs)}\n${s.text.trim()}\n`).join("\n");
+        const blob = new Blob([srt], { type: "application/x-subrip;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = "recapflow-mm.srt"; a.click();
+        notify("SRT exported.");
+      });
+
+      // PCM / WAV Voiceover Builder (from working web-app engine)
+      function fromBase64(b64) {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      }
+      async function audioBytesTo24kPcm(arrayBuf) {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        try {
+          const decoded = await ctx.decodeAudioData(arrayBuf);
+          const samples = Math.max(1, Math.ceil(decoded.duration * 24000));
+          const off = new OfflineAudioContext(1, samples, 24000);
+          const src = off.createBufferSource();
+          src.buffer = decoded;
+          src.connect(off.destination);
+          src.start();
+          const rendered = await off.startRendering();
+          const floats = rendered.getChannelData(0);
+          const bytes = new Uint8Array(floats.length * 2);
+          const dv = new DataView(bytes.buffer);
+          for (let i = 0; i < floats.length; i++) {
+            const v = Math.max(-1, Math.min(1, floats[i]));
+            dv.setInt16(i * 2, Math.round(v < 0 ? v * 32768 : v * 32767), true);
+          }
+          return bytes;
+        } finally {
+          await ctx.close().catch(() => {});
+        }
+      }
+
+      async function edgeTtsFetchPcm(text, voice) {
+        const base = ($("edgeServerUrl").value || "").trim().replace(/\/$/, "");
+        if (!base) throw Error("Keys Tab တွင် Edge TTS Server URL ထည့်ပါ။");
+        const pct = Math.round(((state.voiceSpeed || 1) - 1) * 100);
+        const rate = (pct >= 0 ? "+" : "") + pct + "%";
+        let res;
+        try {
+          res = await fetch(base + "/tts", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text, voice, rate })
+          });
+        } catch (err) {
+          throw Error("Edge TTS Server ချိတ်ဆက်မရပါ။ Windows မှာ edge_tts_server.py run ထားပြီး Chrome မှာ ဖွင့်သုံးပါ။");
+        }
+        if (!res.ok) {
+          const j = await res.json().catch(() => ({}));
+          throw Error(j.error || ("Edge TTS HTTP " + res.status));
+        }
+        return audioBytesTo24kPcm(await res.arrayBuffer());
+      }
+
+      function wavBlob(chunks) {
+        const pcmSize = chunks.reduce((n, c) => n + c.byteLength, 0);
+        const buf = new ArrayBuffer(44 + pcmSize);
+        const dv = new DataView(buf);
+        const four = (o, s) => { for (let i = 0; i < 4; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+        four(0, "RIFF"); dv.setUint32(4, 36 + pcmSize, true); four(8, "WAVE");
+        four(12, "fmt "); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true);
+        dv.setUint16(22, 1, true); dv.setUint32(24, 24000, true);
+        dv.setUint32(28, 48000, true); dv.setUint16(32, 2, true);
+        dv.setUint16(34, 16, true); four(36, "data"); dv.setUint32(40, pcmSize, true);
+        let at = 44;
+        for (const c of chunks) { new Uint8Array(buf, at, c.length).set(c); at += c.length; }
+        return new Blob([buf], { type: "audio/wav" });
+      }
+
+      $("voiceSpeedSlider").addEventListener("input", (e) => {
+        state.voiceSpeed = Number(e.target.value) / 100;
+        $("voiceSpeedVal").textContent = state.voiceSpeed.toFixed(2) + "x";
+        $("voicePlayer").playbackRate = state.voiceSpeed;
+      });
+
+      $("previewVoiceBtn").addEventListener("click", async () => {
+        const selRaw = $("voiceName").value;
+        const useEdge = $("ttsEngine").value === "edge" || /^my-MM-/.test(selRaw);
+        if (!useEdge && !getGeminiKeys().length) return notify("Keys Tab တွင် Gemini Key ထည့်ပါ။", true);
+        const sel = selRaw === "AUTO" ? (useEdge ? "my-MM-ThihaNeural" : "Puck") : selRaw;
+        const btn = $("previewVoiceBtn");
+        btn.disabled = true; btn.textContent = "⏳...";
+        try {
+          if (useEdge) {
+            const pcm = await edgeTtsFetchPcm("မင်္ဂလာပါ၊ ဒါကတော့ မြန်မာအသံ နမူနာ စမ်းသပ်ချက်ပါ။", /^my-MM-/.test(sel) ? sel : "my-MM-ThihaNeural");
+            const url = URL.createObjectURL(wavBlob([pcm]));
+            $("voicePlayer").src = url;
+            $("voicePlayer").playbackRate = 1.0;
+            $("voicePlayer").classList.remove("hidden");
+            $("voicePlayer").play().catch(() => {});
+            notify("Playing Edge TTS (" + sel + ")");
+            return;
+          }
+          const chosenTts = $("ttsModel").value;
+          const models = [chosenTts, "gemini-2.5-flash-preview-tts", "gemini-3.1-flash-tts-preview", "gemini-3.8-flash-tts", "gemini-2.5-pro-preview-tts"].filter((v, i, a) => a.indexOf(v) === i);
+          let audioPart = null, lastE = null;
+          for (const tm of models) {
+            const newer = /gemini-3\.8/.test(tm);
+            try {
+              const res = await geminiFetchWithFailover("/models/" + tm + ":generateContent", {
+                contents: [{ role: "user", parts: [{ text: newer ? "မင်္ဂလာပါ၊ ဒါကတော့ အသံနမူနာ စမ်းသပ်ချက်ပါ။" : "Read the following text aloud in natural spoken Burmese:\nမင်္ဂလာပါ၊ ဒါကတော့ အသံနမူနာ စမ်းသပ်ချက်ပါ။" }] }],
+                generationConfig: {
+                  responseModalities: ["AUDIO"],
+                  speechConfig: { voiceConfig: newer ? { voice: sel } : { prebuiltVoiceConfig: { voiceName: sel } } }
+                }
+              });
+              audioPart = (res?.candidates?.[0]?.content?.parts || []).find((pt) => pt.inlineData && pt.inlineData.data);
+              if (audioPart) break;
+            } catch (e) { lastE = e; }
+          }
+          if (!audioPart) throw lastE || Error("Preview audio မရပါ။");
+          const blob = wavBlob([fromBase64(audioPart.inlineData.data)]);
+          const url = URL.createObjectURL(blob);
+          $("voicePlayer").src = url;
+          $("voicePlayer").classList.remove("hidden");
+          $("voicePlayer").play().catch(() => {});
+          notify("Playing " + sel + " voice preview");
+        } catch (err) {
+          notify(err.message, true);
+        } finally {
+          btn.disabled = false; btn.textContent = "▶ Test";
+        }
+      });
+
+      $("ttsBtn").addEventListener("click", async () => {
+        const active = state.scenes.filter((s) => s.enabled && s.text.trim());
+        if (!active.length) return notify("Voice ထုတ်ရန် Scene များ အရင်ထည့်ပါ။", true);
+        const engine = $("ttsEngine").value;
+        if (engine === "own") return $("ownAudioFile").click();
+        if (engine === "fal") return notify("FAL AI Voice Clone API ကို ကိုယ်ပိုင် backend proxy သို့မဟုတ် direct key ဖြင့် ချိတ်ဆက်နိုင်ပါသည်။", true);
+        if (engine === "edge" || /^my-MM-/.test($("voiceName").value)) {
+          state.busy = true;
+          $("ttsBtn").disabled = true;
+          try {
+            const parts = [];
+            for (let i = 0; i < active.length; i++) {
+              setStatus("ttsStatus", "Edge TTS generating " + (i + 1) + " / " + active.length + "...");
+              const sp = String(active[i].speaker || "").toLowerCase();
+              let v = $("voiceName").value;
+              if (!/^my-MM-/.test(v)) {
+                v = /female|woman|mom|mother|girl|sister|lady|မေ|အမေ|မိန်း|သမီး/.test(sp) ? "my-MM-NilarNeural" : "my-MM-ThihaNeural";
+              }
+              parts.push(await edgeTtsFetchPcm(active[i].text.trim(), v));
+            }
+            if (state.audioUrl) URL.revokeObjectURL(state.audioUrl);
+            state.audioParts = parts;
+            state.audioDurations = parts.map((pt) => Math.round((pt.length / 2 / 24000) * 1000));
+            state.audioBlob = wavBlob(parts);
+            state.audioUrl = URL.createObjectURL(state.audioBlob);
+            $("voicePlayer").src = state.audioUrl;
+            $("voicePlayer").playbackRate = 1.0;
+            $("voicePlayer").classList.remove("hidden");
+            setStatus("ttsStatus", "Edge TTS WAV Ready (" + formatTime(state.audioDurations.reduce((a, b) => a + b, 0)) + ")");
+            $("dashVoiceStat").textContent = "Voiceover: Edge TTS Ready";
+            notify("Edge TTS (Thiha/Nilar) အသံထုတ်ပြီးပါပြီ!");
+          } catch (err) {
+            setStatus("ttsStatus", err.message, true);
+            notify(err.message, true);
+          } finally {
+            state.busy = false;
+            $("ttsBtn").disabled = false;
+          }
+          return;
+        }
+        if (!getGeminiKeys().length) return notify("Keys Tab တွင် Gemini Key ထည့်ပါ။", true);
+
+        const pickVoiceForScene = (sc) => {
+          const sel = $("voiceName").value;
+          if (sel !== "AUTO") return sel;
+          const sp = String(sc && sc.speaker || "").toLowerCase();
+          if (/female|woman|mom|mother|girl|sister|lady|မေ|အမေ|မိန်း|သမီး/.test(sp)) return "Aoede";
+          if (/male|man|boy|dad|father|brother|သား|အဖေ|ကောင်လေး/.test(sp)) return "Puck";
+          return "Zephyr";
+        };
+        const styleNote = $("voiceStyle").value.trim() || "Natural engaging Myanmar storyteller";
+        const chosenTts = $("ttsModel").value;
+        const ttsModels = [chosenTts, "gemini-2.5-flash-preview-tts", "gemini-3.1-flash-tts-preview", "gemini-3.8-flash-tts", "gemini-2.5-pro-preview-tts"].filter((v, i, a) => a.indexOf(v) === i);
+        state.busy = true;
+        $("ttsBtn").disabled = true;
+        const parts = new Array(active.length);
+        const keyCount = getGeminiKeys().length || 1;
+        const concurrency = Math.min(2, keyCount);
+        let nextIdx = 0, doneCount = 0;
+        try {
+          const worker = async (workerId) => {
+            if (workerId > 0) await new Promise((r) => setTimeout(r, workerId * 800));
+            while (nextIdx < active.length) {
+              const i = nextIdx++;
+              const lineText = active[i].text.trim();
+              let res = null, ttsErr = null, audioPart = null;
+              for (const tm of ttsModels) {
+                const newer = /gemini-3\.8/.test(tm);
+                const payload = {
+                  contents: [{
+                    role: "user",
+                    parts: [{
+                      text: newer ? lineText : ("Read the following text aloud in natural spoken Burmese. Style: " + styleNote + "\n" + lineText),
+                      ...(newer ? { speech_metadata: { style: styleNote } } : {})
+                    }]
+                  }],
+                  generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: { voiceConfig: newer ? { voice: pickVoiceForScene(active[i]) } : { prebuiltVoiceConfig: { voiceName: pickVoiceForScene(active[i]) } } }
+                  }
+                };
+                try {
+                  res = await geminiFetchWithFailover("/models/" + tm + ":generateContent", payload, null, workerId);
+                  const cParts = res?.candidates?.[0]?.content?.parts || [];
+                  audioPart = cParts.find((pt) => pt.inlineData && pt.inlineData.data);
+                  if (audioPart) break;
+                  ttsErr = Error("No audio returned from " + tm);
+                } catch (e) {
+                  ttsErr = e;
+                  if (!/no longer available|not found|404|deprecated|not supported|modality|429|rate limit|quota/i.test(e.message)) throw e;
+                }
+              }
+              if (!audioPart) {
+                const txtReply = (res?.candidates?.[0]?.content?.parts || []).map((x) => x.text || "").join(" ").slice(0, 120);
+                throw Error((ttsErr ? ttsErr.message : "Gemini TTS မှ Audio data ပြန်မလာပါ။") + (txtReply ? " (" + txtReply + ")" : ""));
+              }
+              parts[i] = fromBase64(audioPart.inlineData.data);
+              doneCount++;
+              setStatus("ttsStatus", "Generating voice " + doneCount + " / " + active.length + " (" + concurrency + "x parallel)...");
+            }
+          };
+          await Promise.all(Array.from({ length: Math.min(concurrency, active.length) }, (_, w) => worker(w)));
+          if (state.audioUrl) URL.revokeObjectURL(state.audioUrl);
+          state.audioParts = parts;
+          state.audioDurations = parts.map((p) => Math.round((p.length / 2 / 24000) * 1000));
+          state.audioBlob = wavBlob(parts);
+          state.audioUrl = URL.createObjectURL(state.audioBlob);
+          $("voicePlayer").src = state.audioUrl;
+          $("voicePlayer").playbackRate = state.voiceSpeed;
+          $("voicePlayer").classList.remove("hidden");
+          setStatus("ttsStatus", "Voiceover WAV Ready (" + formatTime(state.audioDurations.reduce((a, b) => a + b, 0)) + ")");
+          $("dashVoiceStat").textContent = "Voiceover: WAV Ready";
+          notify("Burmese Voiceover ထုတ်ပြီးပါပြီ။");
+        } catch (err) {
+          setStatus("ttsStatus", err.message, true);
+          notify(err.message, true);
+        } finally {
+          state.busy = false;
+          $("ttsBtn").disabled = false;
+        }
+      });
+
+      $("ownAudioBtn").addEventListener("click", () => $("ownAudioFile").click());
+      $("ownAudioFile").addEventListener("change", (e) => {
+        const f = e.target.files[0]; e.target.value = "";
+        if (!f) return;
+        if (state.audioUrl) URL.revokeObjectURL(state.audioUrl);
+        state.audioBlob = f;
+        state.audioUrl = URL.createObjectURL(f);
+        $("voicePlayer").src = state.audioUrl;
+        $("voicePlayer").classList.remove("hidden");
+        setStatus("ttsStatus", "Own Audio Loaded: " + f.name);
+        notify("Audio file loaded.");
+      });
+
+      $("downloadWavBtn").addEventListener("click", () => {
+        if (!state.audioBlob) return notify("Voiceover အရင်ထုတ်ပါ။", true);
+        const a = document.createElement("a");
+        a.href = state.audioUrl; a.download = "recapflow-mm-voice.wav"; a.click();
+      });
+
+      // Canvas Video Export with Mirror, Aspect Ratio, Blur Boxes & Subtitle Box
+      $("exportVideoBtn").addEventListener("click", async () => {
+        if (state.rendering) return;
+        if (!state.videoFile) return notify("Export လုပ်ရန် Local Video File ထည့်ပါ။", true);
+        const active = state.scenes.filter((s) => s.enabled && s.text.trim());
+        if (!active.length) return notify("Scene မရှိသေးပါ။", true);
+        if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+          return notify("Browser မှာ Video Recording Support မရှိပါ။ Chrome/Edge သုံးပါ။", true);
+        }
+        const mime = ["video/mp4", "video/webm;codecs=vp9,opus", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t));
+        if (!mime) return notify("Supported video codec မတွေ့ပါ။", true);
+
+        const ratio = $("aspectRatio").value;
+        const [w, h] = ratio === "16:9" ? [1280, 720] : ratio === "1:1" ? [720, 720] : ratio === "4:3" ? [960, 720] : [720, 1280];
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext("2d", { alpha: false });
+        const video = $("localPlayer");
+        video.pause();
+
+        const auCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const auDest = auCtx.createMediaStreamDestination();
+        const stream = canvas.captureStream(24);
+        auDest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
+        const chunks = [];
+        const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 3500000 });
+        const useVoice = state.audioParts.length === active.length;
+        const makeAudioBuf = (bytes) => {
+          const arr = new Int16Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.byteLength / 2));
+          const buf = auCtx.createBuffer(1, arr.length, 24000);
+          const ch = buf.getChannelData(0);
+          for (let k = 0; k < arr.length; k++) ch[k] = arr[k] / 32768;
+          return buf;
+        };
+        state.rendering = true; state.stopRender = false; state.recorder = recorder;
+        $("exportVideoBtn").disabled = true;
+        $("stopRenderBtn").classList.remove("hidden");
+        $("renderProgressWrap").classList.remove("hidden");
+        $("videoDownloadLink").classList.add("hidden");
+        $("dashTaskStatus").textContent = "Rendering Video...";
+
+        const done = new Promise((resolve) => {
+          recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+          recorder.onstop = resolve;
+        });
+
+        let exportedBlob = null;
+        try {
+          await auCtx.resume();
+          recorder.start(250);
+          const spd = state.voiceSpeed || 1;
+          const totalDuration = active.reduce((acc, s, idx) => acc + (useVoice ? Math.round(state.audioDurations[idx] / spd) : Math.max(1500, s.endMs - s.startMs)), 0);
+          let elapsed = 0;
+
+          for (let i = 0; i < active.length; i++) {
+            if (state.stopRender) break;
+            const sc = active[i];
+            const dur = useVoice ? Math.round(state.audioDurations[i] / spd) : Math.max(1500, sc.endMs - sc.startMs);
+            video.currentTime = sc.startMs / 1000;
+            await new Promise((r) => { video.addEventListener("seeked", r, { once: true }); setTimeout(r, 1000); });
+            let vSrc = null;
+            if (useVoice) {
+              vSrc = auCtx.createBufferSource();
+              vSrc.buffer = makeAudioBuf(state.audioParts[i]);
+              vSrc.playbackRate.value = spd;
+              vSrc.connect(auDest);
+              vSrc.start();
+            }
+            await video.play().catch(() => {});
+            const t0 = performance.now();
+            while (performance.now() - t0 < dur && !state.stopRender) {
+              ctx.fillStyle = "#05070b"; ctx.fillRect(0, 0, w, h);
+              ctx.save();
+              ctx.translate(w / 2 + (state.cropX / 100) * w, h / 2 + (state.cropY / 100) * h);
+              ctx.scale((state.mirror ? -1 : 1) * state.cropZoom, state.cropZoom);
+              const vw = video.videoWidth || 16, vh = video.videoHeight || 9;
+              const scale = Math.max(w / vw, h / vh);
+              ctx.drawImage(video, (-vw * scale) / 2, (-vh * scale) / 2, vw * scale, vh * scale);
+              ctx.restore();
+
+              // Blur boxes
+              state.blurBoxes.forEach((b) => {
+                ctx.save();
+                ctx.filter = "blur(10px)";
+                ctx.fillStyle = "rgba(15,23,42,0.75)";
+                ctx.fillRect(b.x * w, b.y * h, b.w * w, b.h * h);
+                ctx.restore();
+              });
+
+              // Subtitle Box
+              const sb = state.subtitleBox;
+              ctx.fillStyle = $("subtitleBg").value + "cc";
+              ctx.fillRect(sb.x * w, sb.y * h, sb.w * w, sb.h * h);
+              ctx.fillStyle = $("subtitleColor").value;
+              const fs = Math.round(Number($("subtitleSize").value) * (w / 720));
+              ctx.font = `700 ${fs}px "Noto Sans Myanmar", sans-serif`;
+              ctx.textAlign = "center"; ctx.textBaseline = "middle";
+              ctx.fillText(sc.text.slice(0, 80), (sb.x + sb.w / 2) * w, (sb.y + sb.h / 2) * h, sb.w * w * 0.92);
+
+              const pct = Math.min(100, ((elapsed + (performance.now() - t0)) / totalDuration) * 100);
+              $("renderProgressBar").style.width = pct.toFixed(1) + "%";
+              $("renderStatus").textContent = "Rendering " + Math.floor(pct) + "%";
+              await new Promise((r) => setTimeout(r, 42));
+            }
+            video.pause();
+            elapsed += dur;
+          }
+          if (recorder.state !== "inactive") recorder.stop();
+          await done;
+          if (!state.stopRender && chunks.length) {
+            exportedBlob = new Blob(chunks, { type: mime });
+            const ext = mime.includes("mp4") ? "mp4" : "webm";
+            if (state.exportedUrl) URL.revokeObjectURL(state.exportedUrl);
+            state.exportedUrl = URL.createObjectURL(exportedBlob);
+            $("videoDownloadLink").href = state.exportedUrl;
+            $("videoDownloadLink").download = "recapflow-mm." + ext;
+            $("videoDownloadLink").classList.remove("hidden");
+            $("exportedVideoPreview").src = state.exportedUrl;
+            $("exportedVideoPreview").classList.remove("hidden");
+            $("mobileDlHint").classList.remove("hidden");
+            if (navigator.share) {
+              $("shareVideoBtn").classList.remove("hidden");
+              $("shareVideoBtn").onclick = async () => {
+                try {
+                  const file = new File([exportedBlob], "recapflow-mm." + ext, { type: mime });
+                  await navigator.share({ files: [file], title: "RecapFlow MM Export" });
+                } catch (err) {
+                  if (err.name !== "AbortError") notify("Browser share မရပါ။ Chrome မှာ ဖွင့်ပြီး Save နှိပ်ပါ။", true);
+                }
+              };
+            }
+            $("renderStatus").textContent = "Complete (" + (exportedBlob.size / 1048576).toFixed(1) + " MB)";
+            $("dashTaskStatus").textContent = "Export Complete";
+            notify("Video render ပြီးပါပြီ!");
+          }
+        } finally {
+          video.pause();
+          stream.getTracks().forEach((t) => t.stop());
+          await auCtx.close().catch(() => {});
+          state.rendering = false;
+          $("exportVideoBtn").disabled = false;
+          $("stopRenderBtn").classList.add("hidden");
+        }
+      });
+      $("stopRenderBtn").addEventListener("click", () => { state.stopRender = true; });
+
+      // Tools Tab Mode Switching
+      document.querySelectorAll(".tool-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          const tool = card.dataset.tool;
+          const labels = { recap: "Movie Recap", dubbing: "Video Dubbing", translate: "Video Translate", voice: "Voice Clone", subtitle: "Myanmar Subtitle" };
+          state.toolMode = tool;
+          $("activeModeBadge").textContent = labels[tool] || "Movie Recap";
+          if (tool !== "voice") $("studioToolMode").value = tool;
+          else $("ttsEngine").value = "fal";
+          switchTab("studio");
+          notify(labels[tool] + " Mode ဖွင့်ပြီးပါပြီ။");
+        });
+      });
+
+      // Project History & JSON Save/Restore
+      function renderHistory() {
+        const items = safeReadStorage(STORAGE_PROJECTS, []);
+        const list = $("projectHistoryList");
+        list.replaceChildren();
+        if (!items.length) {
+          list.innerHTML = `<div class="text-xs text-slate-400">Saved projects မရှိသေးပါ။ Studio မှာ ဖန်တီးပြီး Save Project နှိပ်ပါ။</div>`;
+          return;
+        }
+        items.forEach((p, idx) => {
+          const row = document.createElement("div");
+          row.className = "flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-2.5";
+          row.innerHTML = `<div><div class="text-xs font-bold text-white">${p.title || "Untitled Project"}</div><div class="text-[11px] text-slate-400">${p.scenes.length} scenes · ${new Date(p.savedAt).toLocaleString()}</div></div>`;
+          const btns = document.createElement("div");
+          btns.className = "flex gap-1.5";
+          const load = document.createElement("button");
+          load.type = "button"; load.textContent = "Open"; load.className = "btn-ghost !py-1 !px-2.5 !text-xs";
+          load.addEventListener("click", () => {
+            state.scenes = p.scenes;
+            $("movieTitle").value = p.title || "";
+            renderScenes();
+            switchTab("studio");
+            notify("Project loaded.");
+          });
+          const del = document.createElement("button");
+          del.type = "button"; del.textContent = "Delete"; del.className = "btn-ghost !py-1 !px-2.5 !text-xs !text-rose-300";
+          del.addEventListener("click", () => {
+            items.splice(idx, 1);
+            safeWriteStorage(STORAGE_PROJECTS, items);
+            renderHistory();
+          });
+          btns.append(load, del);
+          row.appendChild(btns);
+          list.appendChild(row);
+        });
+      }
+
+      function saveCurrentToHistory() {
+        const items = safeReadStorage(STORAGE_PROJECTS, []);
+        items.unshift({
+          title: $("movieTitle").value.trim() || ("Recap " + new Date().toLocaleTimeString()),
+          savedAt: new Date().toISOString(),
+          scenes: state.scenes
+        });
+        safeWriteStorage(STORAGE_PROJECTS, items.slice(0, 15));
+        renderHistory();
+      }
+
+      $("quickSaveBtn").addEventListener("click", () => {
+        saveCurrentToHistory();
+        const blob = new Blob([JSON.stringify({ app: "RecapFlow MM", title: $("movieTitle").value, scenes: state.scenes }, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = "recapflow-mm-project.json"; a.click();
+        notify("Project saved to History & JSON.");
+      });
+      $("dashNewProjectBtn").addEventListener("click", () => {
+        state.scenes = [];
+        $("movieTitle").value = "";
+        renderScenes();
+        switchTab("studio");
+      });
+      $("dashImportJsonBtn").addEventListener("click", () => $("importProjectFile").click());
+      $("importProjectFile").addEventListener("change", async (e) => {
+        const f = e.target.files[0]; e.target.value = "";
+        if (!f) return;
+        try {
+          const data = JSON.parse(await f.text());
+          if (!Array.isArray(data.scenes)) throw Error("Invalid JSON");
+          state.scenes = data.scenes;
+          $("movieTitle").value = data.title || "";
+          renderScenes();
+          switchTab("studio");
+          notify("Project JSON imported.");
+        } catch (err) { notify("Import failed: " + err.message, true); }
+      });
+      $("clearHistoryBtn").addEventListener("click", () => {
+        safeWriteStorage(STORAGE_PROJECTS, []);
+        renderHistory();
+        notify("History cleared.");
+      });
+
+      // Init
+      loadSavedKeys();
+      applyStageStyle();
+      applySubBoxDom();
+      renderScenes();
+      renderHistory();
+    })();
+  </script>
+</body>
+</html>
